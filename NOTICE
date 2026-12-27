@@ -1,0 +1,9 @@
+eureqa-typescript
+
+Independent TypeScript implementation inspired by the published research of
+Michael Schmidt and Hod Lipson, “Distilling Free-Form Natural Laws from
+Experimental Data”, Science 324, 81–85 (2009). DOI 10.1126/science.1165893.
+
+The example pendulum measurements were generated with mujoco-typescript
+using its driven pendulum model. The numerical reference check uses the
+Misra1a observations and certified results from NIST Statistical Reference Datasets.

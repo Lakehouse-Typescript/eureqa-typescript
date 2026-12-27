@@ -1,0 +1,56 @@
+{
+  "name": "eureqa-typescript",
+  "version": "0.1.0",
+  "description": "Discover equations of motion and conserved quantities from measurements using symbolic regression.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "eureqa-ts": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "LICENSE",
+    "NOTICE",
+    "FEATURES.md",
+    "reference"
+  ],
+  "keywords": [
+    "symbolic-regression",
+    "genetic-programming",
+    "equation-discovery",
+    "physics",
+    "typescript"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.examples.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "demo": "npm run build && node examples/pendulum.mjs",
+    "demo:invariants": "npm run build && node examples/invariants.mjs",
+    "reference:mujoco": "npm run build && node reference/mujoco.mjs",
+    "reference:physics": "npm run build && node reference/physics.mjs",
+    "prepack": "npm run build",
+    "format": "prettier --write src examples/*.mjs examples/*.ts test/*.mjs reference/*.mjs package.json tsconfig*.json",
+    "coverage": "npm run build && node --experimental-test-coverage --test-coverage-include=\"dist/*.js\" --test test/*.test.mjs",
+    "reference:nist": "npm run build && node reference/nist.mjs"
+  },
+  "devDependencies": {
+    "@types/node": ">=20",
+    "prettier": ">=3",
+    "typescript": ">=5.9"
+  }
+}

@@ -46,6 +46,10 @@ console.table(result.frontier.map(({ equation, complexity, error }) =>
 
 For measured targets, pass a separate experiment with `validation: { inputs, target }`. The search uses training observations to evolve the expressions and fit coefficients. It then uses validation error to rank the finalists. Reserve another trajectory for a final prediction check.
 
+Use `regressionMetrics(actual, predicted)` to compare two equal-length arrays
+of finite observations. It returns `rmse` and `mae` in the original units
+and `r2` relative to the mean of the observations. Typed arrays work directly.
+
 ## Load a table of measurements
 
 Use `parseTable` for comma-separated, tab-separated or space-aligned readings. The header names the variables and each column becomes a `Float64Array`. For example, three equally spaced positions give a constant speed of 2 units per second.

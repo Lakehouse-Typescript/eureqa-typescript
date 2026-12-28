@@ -69,6 +69,39 @@ test("automatic derivatives agree with finite differences for every operator", (
   }
 });
 
+test("gradient combines repeated variables across both sides of a quotient", () => {
+  const z = variable("z");
+  const expr = binary(
+    "/",
+    binary("+", binary("*", x, y), unary("square", z)),
+    binary("-", x, z),
+  );
+  let reads = 0;
+  const row = {
+    get x() {
+      reads++;
+      return 4;
+    },
+    y: 3,
+    z: 2,
+  };
+  assert.deepEqual(gradient(expr, row), { x: -2.5, y: 2, z: 6 });
+  assert.equal(reads, 1);
+  assert.throws(() => gradient(expr, { x: 2, y: 3, z: 2 }), /prediction/);
+  assert.throws(() => gradient(expr, { x: 4, y: 3 }), /finite value for z/);
+});
+
+test("gradient preserves domain errors and singular derivatives at a single point", () => {
+  const invalid = binary("/", constant(1), x);
+  assert.throws(() => gradient(unary("tanh", invalid), { x: 0 }), /prediction/);
+  const singular = binary("+", x, unary("sqrt", y));
+  assert.throws(
+    () => gradient(singular, { x: 1, y: 0 }),
+    /derivative at index 0/,
+  );
+  assert.throws(() => gradient(unary("log", constant(-1)), {}), /domain/);
+});
+
 test("singularities and invalid intermediate values are reported consistently", () => {
   for (const expr of [
     binary("/", constant(1), x),

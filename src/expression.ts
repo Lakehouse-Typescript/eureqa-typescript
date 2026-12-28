@@ -256,6 +256,8 @@ export function checkColumns(columns: Columns, expected?: number): number {
 }
 
 type Batch = { values: Float64Array; derivative?: Float64Array };
+type Leaf = Extract<Expression, { op: "var" | "const" }>;
+
 /** Forward-mode differentiation. Each leaf has an independent tangent per sample. */
 export function run(
   expr: Expression,
@@ -263,24 +265,32 @@ export function run(
   size: number,
   tangent?: Columns,
 ): Batch {
-  if (expr.op === "var" || expr.op === "const") {
-    if (expr.op === "var" && !Object.hasOwn(data, expr.name))
-      throw new RangeError(`Missing input column ${expr.name}`);
+  return runBatch(expr, size, (leaf) => {
+    if (leaf.op === "var" && !Object.hasOwn(data, leaf.name))
+      throw new RangeError(`Missing input column ${leaf.name}`);
     const values =
-      expr.op === "var"
-        ? Float64Array.from(data[expr.name])
-        : new Float64Array(size).fill(expr.value);
+      leaf.op === "var"
+        ? Float64Array.from(data[leaf.name])
+        : new Float64Array(size).fill(leaf.value);
     if (!tangent) return { values };
     return {
       values,
       derivative:
-        expr.op === "var" && Object.hasOwn(tangent, expr.name)
-          ? Float64Array.from(tangent[expr.name])
+        leaf.op === "var" && Object.hasOwn(tangent, leaf.name)
+          ? Float64Array.from(tangent[leaf.name])
           : new Float64Array(size),
     };
-  }
+  });
+}
+
+function runBatch(
+  expr: Expression,
+  size: number,
+  leaf: (expr: Leaf) => Batch,
+): Batch {
+  if (expr.op === "var" || expr.op === "const") return leaf(expr);
   if ("arg" in expr) {
-    const batch = run(expr.arg, data, size, tangent);
+    const batch = runBatch(expr.arg, size, leaf);
     const { values, derivative } = batch;
     for (let i = 0; i < size; i++) {
       const x = values[i];
@@ -290,8 +300,8 @@ export function run(
     }
     return batch;
   }
-  const batch = run(expr.left, data, size, tangent);
-  const right = run(expr.right, data, size, tangent);
+  const batch = runBatch(expr.left, size, leaf);
+  const right = runBatch(expr.right, size, leaf);
   const { values, derivative } = batch;
   for (let i = 0; i < size; i++) {
     const x = values[i],
@@ -332,20 +342,37 @@ export function gradient(
   row: Row,
 ): Record<string, number> {
   const tree = readExpression(expression);
-  const inputs = Object.fromEntries(
-    variables(tree).map((name) => [name, [row[name]]]),
-  );
-  if (Object.keys(inputs).length === 0) {
+  const names = variables(tree);
+  const size = names.length;
+  if (!size) {
     evaluate(tree, row);
     return {};
   }
-  checkColumns(inputs);
+  const values = names.map((name) => row[name]);
+  const indices = new Map<string, number>();
+  names.forEach((name, i) => {
+    checkValues([values[i]], name);
+    indices.set(name, i);
+  });
+
+  // Each lane evaluates the same point with a different unit tangent.
+  const batch = runBatch(tree, size, (leaf) => {
+    const derivative = new Float64Array(size);
+    let value: number;
+    if (leaf.op === "const") value = leaf.value;
+    else {
+      const index = indices.get(leaf.name)!;
+      value = values[index];
+      derivative[index] = 1;
+    }
+    return { values: new Float64Array(size).fill(value), derivative };
+  });
+  checkValues(batch.values, "prediction");
   return Object.fromEntries(
-    Object.keys(inputs).map((name) => {
-      const batch = run(tree, inputs, 1, { [name]: [1] });
-      checkValues(batch.values, "prediction");
-      checkValues(batch.derivative!, "derivative");
-      return [name, batch.derivative![0]];
+    names.map((name, i) => {
+      const partial = batch.derivative![i];
+      checkValues([partial], "derivative");
+      return [name, partial];
     }),
   );
 }

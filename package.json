@@ -6,7 +6,7 @@
     "type": "git",
     "url": "git+https://github.com/Lakehouse-Typescript/eureqa-typescript.git"
   },
-  "homepage": "https://github.com/Lakehouse-Typescript/eureqa-typescript",
+  "homepage": "https://github.com/Lakehouse-Typescript/eureqa-typescript#readme",
   "bugs": {
     "url": "https://github.com/Lakehouse-Typescript/eureqa-typescript/issues"
   },
@@ -34,6 +34,7 @@
     "LICENSE",
     "NOTICE",
     "FEATURES.md",
+    "GUIDE.md",
     "reference"
   ],
   "keywords": [

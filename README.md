@@ -2,9 +2,11 @@
 
 Find equations that fit experimental data in Node.js or a browser. Compare formulas by prediction error and complexity, then test how well they describe a new experiment.
 
-Node.js 20+ · [Features](FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
+Node.js 20+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/eureqa-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/eureqa-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
 
-## Discover a pendulum’s equation of motion
+<a id="discover-a-pendulums-equation-of-motion"></a>
+
+## Quick start
 
 Run the [pendulum example](examples/pendulum.mjs) from this checkout.
 

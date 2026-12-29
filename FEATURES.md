@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Which formula predicts a measured target? | `symbolicRegression(inputs, target, options)` | Root mean squared error, in target units |
 | Which equation predicts a rate? | `differentiate(time, signal)` followed by `symbolicRegression` | Root mean squared error, in rate units |
+| How do several signals change together? | `differentiateColumns(time, signals, options)` | One rate column per signal, with the original names |
 | Which combination of state variables stays constant? | `discoverInvariant(inputs, options)` | Worst mean logarithmic slope error over ordered coordinate pairs |
 | How well does a known formula fit? | `fitConstants(expression, inputs, target, options)` and `regressionMetrics` | RMSE, mean absolute error and R² |
 
@@ -41,6 +42,24 @@ function fitAcceleration({ time, theta, omega, torque }, validation) {
 | `order` | 1 | Use 0 for smoothing, 1 for first derivatives and 2 for second derivatives. Orders up to the polynomial degree are supported. |
 
 Larger windows smooth more strongly. Compare several widths on independent trajectories when the data contains noise. Compute derivatives for training and validation separately.
+
+### Compare simulated and estimated velocity
+
+Pass the position and velocity columns from a MuJoCo rollout directly to `differentiateColumns`. Each signal has one value per timestamp. For a sliding joint measured in metres and seconds, `rates.qpos0` estimates velocity in m/s and `rates.qvel0` estimates acceleration in m/s².
+
+```js
+import { differentiateColumns, regressionMetrics } from "eureqa-typescript";
+
+function inspectSlide({ time, qpos0, qvel0 }) {
+  const rates = differentiateColumns(time, { qpos0, qvel0 });
+  return {
+    velocityError: regressionMetrics(qvel0, rates.qpos0).rmse,
+    acceleration: rates.qvel0,
+  };
+}
+```
+
+The options match `differentiate`. Each output is a fresh `Float64Array`. Signals share the local QR factorization, and consecutive windows with identical time offsets reuse it. Each trial starts a fresh fit. The same calculation supplies rates to `discoverInvariant` and `scoreInvariant` when you pass timestamps.
 
 ## Discover an invariant
 

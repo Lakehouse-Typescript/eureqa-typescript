@@ -1,4 +1,4 @@
-import { checkValues } from "./expression.js";
+import { checkColumns, checkValues } from "./expression.js";
 
 export type Vector = Float64Array;
 
@@ -91,13 +91,24 @@ export function differentiate(
   values: ArrayLike<number>,
   options: DerivativeOptions = {},
 ): Float64Array {
+  return differentiateColumns(time, { values }, options).values;
+}
+
+/** Fit all signals on one time grid, returning a derivative column for each input. */
+export function differentiateColumns<K extends string>(
+  time: ArrayLike<number>,
+  signals: Readonly<Record<K, ArrayLike<number>>>,
+  options: DerivativeOptions = {},
+): Record<K, Float64Array> {
   checkValues(time, "time");
   const n = time.length;
-  checkValues(values, "values", n);
+  checkColumns(signals, n);
   const { trial } = options;
   if (trial !== undefined) checkValues(trial, "trial", n);
   const order = integer(options.order ?? 1, "order", 0, 8);
-  const output = new Float64Array(n);
+  const names = Object.keys(signals) as K[];
+  const inputs = names.map((name) => signals[name]);
+  const outputs = names.map(() => new Float64Array(n));
   for (let start = 0, end = 0; start < n; start = end) {
     end = start + 1;
     while (end < n && (!trial || trial[end] === trial[start])) {
@@ -121,6 +132,13 @@ export function differentiate(
     );
     let factorial = 1;
     for (let k = 2; k <= order; k++) factorial *= k;
+    const offsets = new Float64Array(window);
+    const columns = Array.from(
+      { length: degree + 1 },
+      () => new Float64Array(window),
+    );
+    const response = new Float64Array(window);
+    let qr: QR | undefined;
     let left = start;
     for (let i = start; i < end; i++) {
       while (
@@ -132,33 +150,54 @@ export function differentiate(
         time[i] - time[left],
         time[left + window - 1] - time[i],
       );
-      const columns = Array.from(
-        { length: degree + 1 },
-        () => new Float64Array(window),
-      );
-      const response = new Float64Array(window);
+      // Equal offsets imply identical weights and basis. Even a single
+      // changed timestamp calls for a fresh fit on the actual sample grid.
       for (let j = 0; j < window; j++) {
-        const t = (time[left + j] - time[i]) / span;
-        // Keep both endpoints in the fit even for the smallest admissible window.
-        const weight =
-          (1 - ((Math.abs(t) * window) / (window + 1)) ** 3) ** 1.5;
-        let power = weight;
-        for (const column of columns) {
-          column[j] = power;
-          power *= t;
-        }
-        response[j] = weight * (values[left + j] - values[i]);
+        const offset = time[left + j] - time[i];
+        if (offsets[j] !== offset) qr = undefined;
+        offsets[j] = offset;
       }
-      const qr = new QR();
-      if (!columns.every((column) => qr.append(column)))
-        throw new RangeError(`Ill-conditioned time grid near index ${i}`);
-      output[i] =
-        (qr.solve(response)[order] * factorial) / span ** order +
-        (order === 0 ? values[i] : 0);
+      if (!qr) {
+        for (let j = 0; j < window; j++) {
+          const t = offsets[j] / span;
+          // Keep both endpoints in the fit even for the smallest admissible window.
+          let power = (1 - ((Math.abs(t) * window) / (window + 1)) ** 3) ** 1.5;
+          for (const column of columns) {
+            column[j] = power;
+            power *= t;
+          }
+        }
+        qr = new QR();
+        for (const column of columns)
+          if (!qr.append(column))
+            throw new RangeError(`Ill-conditioned time grid near index ${i}`);
+      }
+      const scale = span ** order;
+      for (let k = 0; k < inputs.length; k++) {
+        const values = inputs[k];
+        for (let j = 0; j < window; j++)
+          response[j] = columns[0][j] * (values[left + j] - values[i]);
+        const coefficient = qr.solve(response)[order];
+        const numerator = coefficient * factorial;
+        // The derivative can be finite even when span ** order overflows
+        // or becomes subnormal. Rescale one factor at a time in that case.
+        let rate = numerator / scale;
+        if (
+          !Number.isFinite(scale) ||
+          scale < 2 ** -1022 ||
+          !Number.isFinite(numerator)
+        ) {
+          rate = coefficient;
+          for (let d = 1; d <= order; d++) rate = (rate / span) * d;
+        }
+        outputs[k][i] = rate + (order === 0 ? values[i] : 0);
+      }
     }
   }
-  checkValues(output, "derivative");
-  return output;
+  for (const output of outputs) checkValues(output, "derivative");
+  return Object.fromEntries(
+    names.map((name, k) => [name, outputs[k]]),
+  ) as Record<K, Float64Array>;
 }
 
 export interface RegressionMetrics {

@@ -9,7 +9,12 @@ import {
 } from "./expression.js";
 import { feature, pursue, projectSimple, type Feature } from "./fit.js";
 import { weightedSum, type SearchOptions } from "./grammar.js";
-import { differentiate, norm, QR, type DerivativeOptions } from "./numeric.js";
+import {
+  differentiateColumns,
+  norm,
+  QR,
+  type DerivativeOptions,
+} from "./numeric.js";
 import { search, type SearchResult } from "./search.js";
 
 export type Rates =
@@ -38,20 +43,30 @@ function prepare(inputs: Columns, rates: Rates, names: string[]) {
     throw new RangeError("An invariant requires at least two input columns");
   if ((rates.time === undefined) === (rates.derivatives === undefined))
     throw new RangeError("Provide either time or derivatives");
-  const derivatives: Record<string, Float64Array> = Object.create(null);
-  if (rates.derivatives) checkColumns(rates.derivatives, n);
   for (const name of names) {
     if (!Object.hasOwn(inputs, name))
       throw new RangeError(`Missing state variable ${name}`);
-    if (rates.derivatives !== undefined) {
+  }
+  let derivatives: Record<string, Float64Array>;
+  if (rates.derivatives !== undefined) {
+    checkColumns(rates.derivatives, n);
+    derivatives = Object.create(null);
+    for (const name of names) {
       if (!Object.hasOwn(rates.derivatives, name))
         throw new RangeError(`Missing derivative for ${name}`);
       derivatives[name] = Float64Array.from(rates.derivatives[name]);
-    } else
-      derivatives[name] = differentiate(rates.time, inputs[name], {
+    }
+  } else {
+    derivatives = differentiateColumns(
+      rates.time,
+      Object.fromEntries(names.map((name) => [name, inputs[name]])),
+      {
         ...rates.smoothing,
         order: 1,
-      });
+      },
+    );
+  }
+  for (const name of names) {
     if (!norm(derivatives[name]))
       throw new RangeError(`Expected motion in ${name}`);
   }

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import {
@@ -14,8 +15,9 @@ import {
   type UnaryOperator,
 } from "./index.js";
 
-const usage = `eureqa-ts — Discover equations from numeric tables
+const usage = `eureqa-ts: Discover equations from numeric tables
 
+Usage:
   eureqa-ts fit <table> --inputs x,z --target y
   eureqa-ts fit <table> --inputs angle,speed --derivative speed --time t
   eureqa-ts invariant <table> --inputs x,v --time t
@@ -38,9 +40,19 @@ Use - for standard input. Save --json output to reuse the selected model.
   --degree <integer>       Local polynomial degree (default up to 3)
   --trial <column>         Separate consecutive trajectories
   --order <integer>        Target derivative order (default 1)
-  --json                   Print the full result as JSON`;
+  --json                   Print the full result as JSON
+  -h, --help               Show this help
+      --version            Print the package version
+
+Example:
+  eureqa-ts fit samples.csv --inputs x --target y --json`;
 
 function main() {
+  if (process.argv.length === 3 && process.argv[2] === "--version") {
+    const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+    console.log(version);
+    return;
+  }
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -200,6 +212,9 @@ function main() {
 try {
   main();
 } catch (error) {
+  if (error instanceof Error && "code" in error && error.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
+    error.message = error.message.split(". To specify a positional argument")[0] + "\nRun eureqa-ts --help for usage.";
+  }
   console.error(
     `eureqa-ts: ${error instanceof Error ? error.message : String(error)}`,
   );

@@ -2,9 +2,76 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   differentiate,
+  differentiateColumns,
   regressionMetrics,
   parseTable,
 } from "eureqa-typescript";
+
+test("trajectory columns recover both velocity and acceleration, including endpoints", () => {
+  const time = Float64Array.from({ length: 101 }, (_, i) => i * 0.002);
+  const qpos0 = time.map((t) => 1 - 4.905 * t ** 2);
+  const qvel0 = time.map((t) => -9.81 * t);
+  const rates = differentiateColumns(time, { qpos0, qvel0 });
+  assert.deepEqual(Object.keys(rates), ["qpos0", "qvel0"]);
+  assert.ok(rates.qpos0 instanceof Float64Array);
+  assert.ok(rates.qvel0 instanceof Float64Array);
+  for (let i = 0; i < time.length; i++) {
+    assert.ok(Math.abs(rates.qpos0[i] - qvel0[i]) < 1e-11);
+    assert.ok(Math.abs(rates.qvel0[i] + 9.81) < 1e-11);
+  }
+  rates.qpos0[0] = 0;
+  assert.equal(qpos0[0], 1);
+  assert.equal(qvel0[0], -0);
+});
+
+test("a changing interior timestamp and a trial reset refresh the shared fit", () => {
+  const time = [0, 1, 2, 3, 4, 5, 6.1, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4];
+  const trial = time.map((_, i) => Number(i >= 12));
+  const x = time.map((t, i) => t ** 3 + trial[i] * 1e5);
+  const y = time.map((t, i) => (trial[i] ? -1 : 1) * t ** 2);
+  const inputs = { ["__proto__"]: x, constructor: y };
+  for (let order = 0; order <= 3; order++) {
+    const options = { trial, order, window: 5 };
+    const rates = differentiateColumns(time, inputs, options);
+    assert.ok(Object.hasOwn(rates, "__proto__"));
+    assert.deepEqual(rates.__proto__, differentiate(time, x, options));
+    assert.deepEqual(rates.constructor, differentiate(time, y, options));
+    if (order === 1) {
+      for (let i = 0; i < time.length; i++) {
+        assert.ok(Math.abs(rates.__proto__[i] - 3 * time[i] ** 2) < 1e-10);
+        assert.ok(
+          Math.abs(rates.constructor[i] - (trial[i] ? -2 : 2) * time[i]) <
+            1e-10,
+        );
+      }
+    }
+  }
+});
+
+test("trajectory validation identifies invalid columns", () => {
+  const t = [0, 1, 2];
+  assert.throws(() => differentiateColumns(t, {}), /at least one/);
+  assert.throws(
+    () => differentiateColumns(t, { x: t, v: [0, 1] }),
+    /samples for v/,
+  );
+  assert.throws(
+    () => differentiateColumns(t, { x: t, v: [0, NaN, 1] }),
+    /v at index 1/,
+  );
+  assert.throws(() => differentiateColumns(t, { "q[0]": t }), /identifier/);
+});
+
+test("finite accelerations survive extreme time scales", () => {
+  for (const [dt, x, expected] of [
+    [1e155, 1e5, 2e-305],
+    [1e-165, 1e-40, 2e290],
+  ]) {
+    const acceleration = differentiate([-dt, 0, dt], [x, 0, x], { order: 2 });
+    for (const value of acceleration)
+      assert.ok(Math.abs(value / expected - 1) < 1e-12);
+  }
+});
 
 test("local polynomials recover an irregularly sampled cubic, including endpoints", () => {
   const times = [0, 0.07, 0.21, 0.3, 0.65, 0.87, 1.1, 1.4, 1.8, 2, 3.2];

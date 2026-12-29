@@ -22,6 +22,7 @@ export {
 export { fitConstants, type FitOptions } from "./fit.js";
 export {
   differentiate,
+  differentiateColumns,
   regressionMetrics,
   type DerivativeOptions,
   type RegressionMetrics,

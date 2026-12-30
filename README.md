@@ -2,7 +2,7 @@
 
 Find an equation of motion that fits your measurements. Eureqa uses symbolic regression to compare formulas by prediction error and complexity. Run it in Node.js or a browser, then check the fit on a new experiment.
 
-Node.js 20+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/eureqa-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/eureqa-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
+Node.js 20+ · [Quick start](#quick-start) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/eureqa-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/eureqa-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
 
 <a id="discover-a-pendulums-equation-of-motion"></a>
 
@@ -22,6 +22,12 @@ dω/dt = 2.5026369 * torque - 13.073316 * sin(theta) - 0.15015795 * omega rad/s�
 ```
 
 The three terms describe motor torque, gravity and damping. See the [experiment notes](reference/README.md) for predictions on new trajectories.
+
+## Command line
+
+After `npm run build`, use `node dist/cli.js --help` for options or `node dist/cli.js --version` to check the version. The installed command is `eureqa-ts`.
+
+Use `node dist/cli.js fit examples/pendulum.csv --inputs theta,omega,torque --derivative omega --time time --json` to fit angular acceleration. Save the JSON if you want to reuse the selected equation with `predict`.
 
 ## Guides
 

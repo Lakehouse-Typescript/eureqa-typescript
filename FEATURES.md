@@ -72,7 +72,7 @@ For a candidate `F`, automatic differentiation gives each partial derivative `F�
 - `error` compares the measured slope for each ordered pair `(i, j)` with the slope implied by `D = 0`. The absolute discrepancy is `|D / (Fᵢ rⱼ)|`. Average `log(1 + discrepancy)` over usable samples, then take the largest pair average. In higher dimensions this calculation follows the observed rates of the remaining coordinates.
 - `relativeDrift` is the Euclidean norm of `D` across samples divided by the root sum of squares of all individual contributions `Fᵢ rᵢ`. It measures instantaneous drift relative to the motion.
 
-Each pair needs a finite, nonzero denominator on at least half the samples. A constant, a canceled variable or a formula with insufficient usable motion receives infinite error. Both diagnostics are unchanged when the whole expression is multiplied by a nonzero constant. A low score identifies a candidate for further experiments. Test it at other amplitudes, frequencies and initial conditions.
+Each pair needs a finite, nonzero denominator on at least half the samples. A constant, a canceled variable or a formula below the usable motion threshold receives infinite error. Both diagnostics are unchanged when the whole expression is multiplied by a nonzero constant. A low score identifies a candidate for further experiments. Test it at other amplitudes, frequencies and initial conditions.
 
 ## How the search works
 

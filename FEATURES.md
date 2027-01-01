@@ -1,5 +1,9 @@
 # Working with measurements
 
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Guide](GUIDE.md)
+
+[Choose a question](#choose-a-question) · [Fit a rate](#fit-a-rate) · [Discover an invariant](#discover-an-invariant) · [How the search works](#how-the-search-works) · [Use a discovered formula](#use-a-discovered-formula)
+
 ## Choose a question
 
 | Question | Entry point | Reported error |

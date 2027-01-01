@@ -1,6 +1,6 @@
 # Symbolic regression with measured data
 
-[Project overview and quick start](README.md)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Features](FEATURES.md)
 
 - [Fit your own measurements](#fit-your-own-measurements)
 - [Load a table of measurements](#load-a-table-of-measurements)

@@ -42,7 +42,7 @@ Use - for standard input. Save --json output to reuse the selected model.
   --order <integer>        Target derivative order (default 1)
   --json                   Print the full result as JSON
   -h, --help               Show this help
-      --version            Print the package version
+      --version            Print the installed version
 
 Example:
   eureqa-ts fit samples.csv --inputs x --target y --json`;

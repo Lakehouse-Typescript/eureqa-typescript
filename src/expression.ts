@@ -29,28 +29,31 @@ export function checkName(name: unknown): asserts name is string {
     throw new TypeError(`Expected an identifier, received ${String(name)}`);
 }
 
-export function variable(name: string): Expression {
+export function variable<Name extends string>(name: Name) {
   checkName(name);
-  return { op: "var", name };
+  return { op: "var", name } as const;
 }
-export function constant(value: number): Expression {
+export function constant<Value extends number>(value: Value) {
   if (!Number.isFinite(value))
     throw new RangeError("A constant must be finite");
-  return { op: "const", value };
+  return { op: "const", value } as const;
 }
-export function unary(op: UnaryOperator, arg: Expression): Expression {
+export function unary<Op extends UnaryOperator, const Arg extends Expression>(
+  op: Op,
+  arg: Arg,
+) {
   if (!unaryOperators.includes(op))
     throw new RangeError(`Unknown unary operator ${op}`);
-  return { op, arg };
+  return { op, arg } as const;
 }
-export function binary(
-  op: BinaryOperator,
-  left: Expression,
-  right: Expression,
-): Expression {
+export function binary<
+  Op extends BinaryOperator,
+  const Left extends Expression,
+  const Right extends Expression,
+>(op: Op, left: Left, right: Right) {
   if (!binaryOperators.includes(op))
     throw new RangeError(`Unknown binary operator ${op}`);
-  return { op, left, right };
+  return { op, left, right } as const;
 }
 
 /** Validate and copy a tree from JSON.parse. */

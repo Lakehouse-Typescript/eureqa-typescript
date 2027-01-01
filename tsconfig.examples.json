@@ -5,5 +5,5 @@
     "noEmit": true,
     "paths": { "eureqa-typescript": ["./src/index.ts"] }
   },
-  "include": ["examples/*.ts"]
+  "include": ["examples/*.ts", "test/types.ts"]
 }

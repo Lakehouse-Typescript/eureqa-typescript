@@ -1,4 +1,4 @@
-# Eureqa TypeScript
+# Eureqa TypeScript - Discover equations of motion with symbolic regression
 
 Find an equation of motion that fits your measurements. Eureqa uses symbolic regression to compare formulas by prediction error and complexity. Run it in Node.js or a browser, then check the fit on a new experiment.
 
